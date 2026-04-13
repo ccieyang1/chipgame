@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Chip Counter</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0e17;
+    --surface: #1a1927;
+    --surface2: #232235;
+    --border: rgba(255,255,255,0.08);
+    --text: #fffffe;
+    --muted: rgba(255,255,255,0.45);
+    --orange: #f97316;
+    --orange-d: #c2410c;
+    --brown: #92400e;
+    --brown-d: #451a03;
+    --pink: #ec4899;
+    --pink-d: #9d174d;
+    --blue: #3b82f6;
+    --blue-d: #1d4ed8;
+    --green: #22c55e;
+    --red: #ef4444;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  h1, .display { font-family: 'Syne', sans-serif; }
+
+  .header {
+    padding: 20px 20px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .header h1 {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .header h1 span { color: var(--orange); }
+
+  .diff-select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    outline: none;
+    -webkit-appearance: none;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 16px 20px;
+  }
+
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-lbl {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .canvas-wrap {
+    padding: 0 20px;
+    margin-bottom: 12px;
+  }
+
+  canvas {
+    width: 100%;
+    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: block;
+  }
+
+  .chip-summary {
+    padding: 0 20px 8px;
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 18px;
+  }
+
+  .legend {
+    display: flex;
+    gap: 12px;
+    padding: 0 20px 14px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .legend-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid;
+    flex-shrink: 0;
+  }
+
+  .input-row {
+    padding: 0 20px;
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .answer-wrap {
+    flex: 1;
+    position: relative;
+  }
+
+  .dollar-sign {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .answer-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    padding: 14px 14px 14px 34px;
+    border-radius: var(--radius-sm);
+    outline: none;
+    -webkit-appearance: none;
+    transition: border-color 0.2s;
+  }
+
+  .answer-input:focus { border-color: var(--blue); }
+
+  .btn-check {
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 0 20px;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+
+  .btn-check:active { opacity: 0.8; transform: scale(0.97); }
+
+  .feedback {
+    margin: 12px 20px 0;
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-weight: 500;
+    display: none;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .feedback.correct {
+    display: flex;
+    background: rgba(34,197,94,0.12);
+    border: 1px solid rgba(34,197,94,0.3);
+    color: #86efac;
+  }
+
+  .feedback.wrong {
+    display: flex;
+    background: rgba(239,68,68,0.12);
+    border: 1px solid rgba(239,68,68,0.3);
+    color: #fca5a5;
+  }
+
+  .feedback-icon { font-size: 18px; flex-shrink: 0; }
+
+  .btn-new {
+    display: block;
+    width: calc(100% - 40px);
+    margin: 14px 20px 30px;
+    padding: 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    border-radius: var(--radius);
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.15s, transform 0.1s;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-new:active { background: var(--surface); transform: scale(0.98); }
+
+  .streak-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(249,115,22,0.15);
+    border: 1px solid rgba(249,115,22,0.3);
+    color: var(--orange);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 20px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Chip <span>Counter</span></h1>
+  <select class="diff-select" id="difficulty" onchange="newRound()">
+    <option value="easy">Easy (2–5)</option>
+    <option value="medium" selected>Medium (40–60)</option>
+    <option value="hard">Hard (60–90)</option>
+  </select>
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <div class="stat-num" id="s-rounds">0</div>
+    <div class="stat-lbl">Rounds</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num" id="s-correct">0</div>
+    <div class="stat-lbl">Correct</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num" id="s-streak">0</div>
+    <div class="stat-lbl">Streak 🔥</div>
+  </div>
+</div>
+
+<div class="canvas-wrap">
+  <canvas id="chip-canvas"></canvas>
+</div>
+
+<div class="chip-summary" id="chip-counts"></div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#f97316;border-color:#c2410c;"></div>$5,000</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#92400e;border-color:#451a03;"></div>$1,000</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#ec4899;border-color:#9d174d;"></div>$500</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#3b82f6;border-color:#1d4ed8;"></div>$100</div>
+</div>
+
+<div class="input-row">
+  <div class="answer-wrap">
+    <span class="dollar-sign">$</span>
+    <input class="answer-input" type="number" id="answer" inputmode="numeric" placeholder="0" min="0" step="100">
+  </div>
+  <button class="btn-check" onclick="checkAnswer()">Check ✓</button>
+</div>
+
+<div class="feedback" id="feedback">
+  <span class="feedback-icon" id="fb-icon"></span>
+  <span id="fb-text"></span>
+</div>
+
+<button class="btn-new" onclick="newRound()">New Round ↺</button>
+
+<script>
+const CHIP_INFO = {
+  orange: { value:5000, fill:'#f97316', stroke:'#c2410c', edge:'#7c2d12', label:'$5K' },
+  brown:  { value:1000, fill:'#92400e', stroke:'#451a03', edge:'#1c0a00', label:'$1K' },
+  pink:   { value:500,  fill:'#ec4899', stroke:'#9d174d', edge:'#500724', label:'$500' },
+  blue:   { value:100,  fill:'#3b82f6', stroke:'#1d4ed8', edge:'#1e3a8a', label:'$100' }
+};
+const TYPES = ['orange','brown','pink','blue'];
+
+let tray = [], rounds=0, correct=0, streak=0;
+
+function getDifficulty() {
+  const d = document.getElementById('difficulty').value;
+  if(d==='easy') return [2,5];
+  if(d==='hard') return [60,90];
+  return [40,60];
+}
+
+function newRound() {
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('answer').value='';
+  const [min,max] = getDifficulty();
+  const n = min + Math.floor(Math.random()*(max-min+1));
+  tray = [];
+  for(let i=0;i<n;i++) tray.push(TYPES[Math.floor(Math.random()*TYPES.length)]);
+  renderStacks();
+}
+
+function renderStacks() {
+  const canvas = document.getElementById('chip-canvas');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.parentElement.clientWidth - 40;
+
+  const counts = {};
+  TYPES.forEach(t => counts[t]=0);
+  tray.forEach(t => counts[t]++);
+
+  const maxCount = Math.max(...TYPES.map(t=>counts[t]), 1);
+  const chipH = 13;
+  const topPad = 60;
+  const botPad = 50;
+  const canvasH = Math.max(220, maxCount * chipH + topPad + botPad);
+
+  canvas.style.width = W + 'px';
+  canvas.style.height = canvasH + 'px';
+  canvas.width = W * dpr;
+  canvas.height = canvasH * dpr;
+  ctx.scale(dpr, dpr);
+
+  ctx.clearRect(0,0,W,canvasH);
+
+  const colW = W / 4;
+  const chipW = Math.min(colW * 0.78, 72);
+
+  TYPES.forEach((type, ci) => {
+    const info = CHIP_INFO[type];
+    const count = counts[type];
+    const cx = colW * ci + colW / 2;
+    const baseY = canvasH - botPad;
+
+    if(count === 0) {
+      ctx.font = `500 12px 'DM Sans', sans-serif`;
+      ctx.fillStyle = 'rgba(255,255,255,0.15)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('—', cx, baseY - 10);
+    }
+
+    for(let i=0;i<count;i++) {
+      const topY = baseY - i * chipH;
+
+      ctx.beginPath();
+      ctx.ellipse(cx, topY + chipH*0.25, chipW/2, chipH*0.25, 0, 0, Math.PI*2);
+      ctx.fillStyle = info.edge;
+      ctx.fill();
+
+      const rx = chipH * 0.42;
+      const x = cx - chipW/2, y = topY - chipH*0.5;
+      const ww = chipW, hh = chipH;
+      ctx.beginPath();
+      ctx.moveTo(x+rx, y);
+      ctx.lineTo(x+ww-rx, y);
+      ctx.quadraticCurveTo(x+ww, y, x+ww, y+rx);
+      ctx.lineTo(x+ww, y+hh-rx);
+      ctx.quadraticCurveTo(x+ww, y+hh, x+ww-rx, y+hh);
+      ctx.lineTo(x+rx, y+hh);
+      ctx.quadraticCurveTo(x, y+hh, x, y+hh-rx);
+      ctx.lineTo(x, y+rx);
+      ctx.quadraticCurveTo(x, y, x+rx, y);
+      ctx.closePath();
+      ctx.fillStyle = info.fill;
+      ctx.fill();
+      ctx.strokeStyle = info.stroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(cx, topY - chipH*0.5, chipW/2, chipH*0.25, 0, 0, Math.PI*2);
+      ctx.fillStyle = info.fill;
+      ctx.fill();
+      ctx.strokeStyle = info.stroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    if(count > 0) {
+      const topEllipseY = baseY - count * chipH - chipH*0.5;
+
+      ctx.font = `700 11px 'DM Sans', sans-serif`;
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(info.label, cx, topEllipseY);
+
+      const countY = topEllipseY - 20;
+      ctx.font = `800 15px 'Syne', sans-serif`;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = info.edge;
+      ctx.lineWidth = 3;
+      ctx.strokeText('×'+count, cx, countY);
+      ctx.fillText('×'+count, cx, countY);
+    }
+
+    ctx.font = `500 12px 'DM Sans', sans-serif`;
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(info.label, cx, canvasH - botPad + 22);
+  });
+
+  const parts = TYPES.filter(t=>counts[t]>0)
+    .map(t=>`${counts[t]}× $${CHIP_INFO[t].value.toLocaleString()}`);
+  document.getElementById('chip-counts').textContent = parts.join('  ·  ');
+}
+
+document.getElementById('answer').addEventListener('keydown', e => {
+  if(e.key==='Enter') checkAnswer();
+});
+
+function checkAnswer() {
+  const userVal = parseInt(document.getElementById('answer').value)||0;
+  const correctAnswer = tray.reduce((s,t)=>s+CHIP_INFO[t].value,0);
+  const fb = document.getElementById('feedback');
+  const icon = document.getElementById('fb-icon');
+  const txt = document.getElementById('fb-text');
+
+  rounds++;
+  document.getElementById('s-rounds').textContent=rounds;
+
+  if(userVal===correctAnswer) {
+    correct++; streak++;
+    fb.className='feedback correct';
+    icon.textContent='✓';
+    txt.textContent='Correct! Total is $'+correctAnswer.toLocaleString();
+  } else {
+    streak=0;
+    fb.className='feedback wrong';
+    icon.textContent='✗';
+    txt.textContent='Answer: $'+correctAnswer.toLocaleString();
+  }
+  document.getElementById('s-correct').textContent=correct;
+  document.getElementById('s-streak').textContent=streak;
+}
+
+window.addEventListener('resize', () => { if(tray.length) renderStacks(); });
+newRound();
+</script>
+</body>
+</html>
